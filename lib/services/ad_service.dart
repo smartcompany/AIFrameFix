@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:share_lib/src/ad_service.dart' as share_lib;
+import 'purchase_service.dart';
 
 /// AdService wrapper for backward compatibility
 ///
@@ -44,6 +45,11 @@ class AdService {
     required VoidCallback onAdDismissed,
     VoidCallback? onAdFailedToShow,
   }) async {
+    // 광고 제거 구매자는 광고 없이 바로 진행
+    if (PurchaseService.shared.isAdFree.value) {
+      onAdDismissed();
+      return;
+    }
     return await share_lib.AdService.shared.showAd(
       onAdDismissed: onAdDismissed,
       onAdFailedToShow: onAdFailedToShow,

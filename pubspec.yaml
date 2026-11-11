@@ -1,7 +1,7 @@
 name: movie_manager
 description: A Flutter app to extract frames from videos and save them as photos
 publish_to: 'none'
-version: 1.0.0+12
+version: 1.0.2+14
 
 environment:
   sdk: '>=3.0.0 <4.0.0'
@@ -31,6 +31,12 @@ dependencies:
   http: ^1.2.0
   share_lib:
     path: ../../flutter_share_lib
+  google_fonts: ^8.1.0
+  flutter_localizations:
+    sdk: flutter
+  intl: any
+  open_filex: ^4.7.0
+  in_app_purchase: ^3.3.1
 
 dev_dependencies:
   flutter_test:
@@ -45,11 +51,20 @@ flutter_launcher_icons:
   image_path: "assets/icon/icon.png"
 
 flutter_native_splash:
-  android: false
+  android: true
   ios: true
-  image: assets/splash/splash.png
-  color: "#ffffff"
+  image: assets/icon/icon.png
+  color: "#080B10"
+  fullscreen: true
+  android_12:
+    image: assets/icon/icon.png
+    color: "#080B10"
+    icon_background_color: "#080B10"
 
 flutter:
+  config:
+    enable-swift-package-manager: false
+
   uses-material-design: true
+  generate: true
 

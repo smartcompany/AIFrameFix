@@ -5,7 +5,7 @@
 // 'flutter create' template.
 
 // The application's name. By default this is also the title of the Flutter window.
-PRODUCT_NAME = AI Video Frame Extract
+PRODUCT_NAME = AI Frame Fix
 
 // The application's bundle identifier
 PRODUCT_BUNDLE_IDENTIFIER = com.smartcompany.aiFrameFix

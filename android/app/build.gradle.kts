@@ -11,7 +11,7 @@ plugins {
 
 android {
     namespace = "com.smartcompany.aiFrameFix"
-    compileSdk = flutter.compileSdkVersion
+    compileSdk = 36
     ndkVersion = flutter.ndkVersion
 
     // 서명 정보 로딩 (release 서명용)

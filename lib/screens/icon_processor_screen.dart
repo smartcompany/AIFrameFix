@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:file_selector/file_selector.dart';
 import 'package:macos_file_picker/macos_file_picker.dart';
 import 'package:image/image.dart' as img;
+import 'package:movie_manager/l10n/app_localizations.dart';
 
 class IconProcessorScreen extends StatefulWidget {
   const IconProcessorScreen({super.key});
@@ -42,8 +43,8 @@ class _IconProcessorScreenState extends State<IconProcessorScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Error selecting image: $e'),
-            backgroundColor: Colors.red,
+            content: Text(
+                AppLocalizations.of(context).errorSelectingImage(e.toString())),
           ),
         );
       }
@@ -93,8 +94,7 @@ class _IconProcessorScreenState extends State<IconProcessorScreen> {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text('Image processed and saved successfully!'),
-              backgroundColor: Colors.green,
+              content: Text(AppLocalizations.of(context).imageProcessedSuccess),
               duration: const Duration(seconds: 3),
             ),
           );
@@ -104,8 +104,8 @@ class _IconProcessorScreenState extends State<IconProcessorScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Error processing image: $e'),
-            backgroundColor: Colors.red,
+            content: Text(AppLocalizations.of(context)
+                .errorProcessingImage(e.toString())),
           ),
         );
       }
@@ -213,9 +213,10 @@ class _IconProcessorScreenState extends State<IconProcessorScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Icon Processor'),
+        title: Text(l10n.iconProcessorTitle),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
           onPressed: () => Navigator.of(context).pop(),
@@ -234,12 +235,12 @@ class _IconProcessorScreenState extends State<IconProcessorScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Remove Rounded Corners & White Border',
+                        l10n.iconProcessorHeading,
                         style: Theme.of(context).textTheme.titleLarge,
                       ),
                       const SizedBox(height: 8),
                       Text(
-                        'Select an icon image to remove rounded corners and white borders',
+                        l10n.iconProcessorDesc,
                         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                               color: Colors.grey[600],
                             ),
@@ -280,10 +281,10 @@ class _IconProcessorScreenState extends State<IconProcessorScreen> {
                       )
                     : const Icon(Icons.image),
                 label: Text(_isProcessing
-                    ? 'Processing...'
+                    ? l10n.processing
                     : _selectedImagePath != null
-                        ? 'Process Image'
-                        : 'Select Image First'),
+                        ? l10n.processImage
+                        : l10n.selectImageFirst),
                 style: ElevatedButton.styleFrom(
                   padding: const EdgeInsets.symmetric(vertical: 16),
                   shape: RoundedRectangleBorder(
@@ -295,7 +296,7 @@ class _IconProcessorScreenState extends State<IconProcessorScreen> {
               OutlinedButton.icon(
                 onPressed: _isProcessing ? null : _pickImage,
                 icon: const Icon(Icons.folder_open),
-                label: const Text('Select Icon Image'),
+                label: Text(l10n.selectIconImage),
                 style: OutlinedButton.styleFrom(
                   padding: const EdgeInsets.symmetric(vertical: 16),
                   shape: RoundedRectangleBorder(
@@ -317,7 +318,7 @@ class _IconProcessorScreenState extends State<IconProcessorScreen> {
                             Icon(Icons.check_circle, color: Colors.green[700]),
                             const SizedBox(width: 8),
                             Text(
-                              'Image Processed Successfully!',
+                              l10n.imageProcessedSuccess,
                               style: TextStyle(
                                 color: Colors.green[700],
                                 fontWeight: FontWeight.bold,
@@ -327,7 +328,7 @@ class _IconProcessorScreenState extends State<IconProcessorScreen> {
                         ),
                         const SizedBox(height: 8),
                         Text(
-                          'Saved to: $_processedImagePath',
+                          l10n.fileSaved(_processedImagePath!),
                           style: TextStyle(color: Colors.green[700]),
                         ),
                       ],

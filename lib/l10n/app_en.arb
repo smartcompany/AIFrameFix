@@ -1,0 +1,182 @@
+{
+  "@@locale": "en",
+  "appTitle": "AI Frame Fix",
+  "brandName": "FRAME / FIX",
+  "heroEyebrow": "EXTRACT",
+  "heroTitle": "THE MOMENT.",
+  "heroSubtitle": "Turn any frame into a photograph — precise, fast, and lossless.",
+  "selectVideo": "SELECT VIDEO",
+  "shareAppTooltip": "Share app",
+  "shareAppMessage": "Try {appTitle} — extract any video frame as a photo.\n{url}",
+  "@shareAppMessage": {
+    "placeholders": {
+      "appTitle": {
+        "type": "String"
+      },
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "unsupportedVideoFormat": "Some video formats may not be supported. Please choose another video.",
+  "videoNotSelected": "No video was selected.",
+  "videoPickError": "An error occurred while selecting a video: {error}",
+  "@videoPickError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "frameEditor": "FRAME / EDITOR",
+  "videoNotSelectedError": "No video file was selected.",
+  "cannotLoadVideo": "Unable to load video",
+  "retry": "Retry",
+  "currentFrame": "CURRENT FRAME",
+  "playbackSection": "PLAYBACK / 01",
+  "scrubSpeed": "SCRUB SPEED",
+  "scrubSpeedHint": "Choose how precisely the timeline moves.",
+  "speedSnail": "Snail",
+  "chooseSaveMethod": "Choose save method",
+  "saveToAlbumWithAd": "Watch ad & save to album",
+  "saveToFileWithAd": "Watch ad & save to file",
+  "shareWithAd": "Watch ad & share",
+  "savedToAlbum": "Saved to album!",
+  "view": "View",
+  "openFile": "Open file",
+  "savedFramePreview": "SAVED FRAME",
+  "fileOpenFailed": "Could not open the file. Showing a preview instead.",
+  "saveToAlbumFailed": "Failed to save to album: {error}",
+  "@saveToAlbumFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "fileSaved": "File saved: {name}",
+  "@fileSaved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "fileSaveFailed": "Failed to save file: {error}",
+  "@fileSaveFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "shareFailed": "Share failed: {error}",
+  "@shareFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "videoFrameShareText": "Video frame",
+  "errorSavingFrame": "Error saving frame: {error}",
+  "@errorSavingFrame": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "tabSettings": "SETTINGS",
+  "tabMetadata": "METADATA",
+  "sectionOutput": "OUTPUT",
+  "quality": "Quality",
+  "qualityHint": "A smaller compression quality results in a smaller file size with a slightly degraded photo quality.",
+  "sectionMetadata": "METADATA",
+  "metadataToggleHint": "Adds creation date, GPS location and other metadata to exported images, if available.",
+  "sectionEditor": "EDITOR",
+  "timeFormat": "Time Format",
+  "timeFormatTitle": "TIME FORMAT",
+  "timeFormatFrames": "Frames",
+  "timeFormatTime": "Time",
+  "noVideoLoaded": "NO VIDEO LOADED",
+  "fileInspector": "FILE / INSPECTOR",
+  "fieldsCount": "{count} FIELDS",
+  "@fieldsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "metaType": "Type",
+  "metaTypeVideo": "Video",
+  "metaCreated": "Created",
+  "metaCreatedToday": "Today at {time}",
+  "@metaCreatedToday": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "metaDimensions": "Dimensions",
+  "metaDuration": "Duration",
+  "metaFrameRate": "FrameRate",
+  "metaKind": "Kind",
+  "metaCodec": "Codec",
+  "metaSize": "Size",
+  "metaSoftware": "Software",
+  "unknown": "Unknown",
+  "iconProcessorTitle": "Icon Processor",
+  "iconProcessorHeading": "Remove Rounded Corners & White Border",
+  "iconProcessorDesc": "Select an icon image to remove rounded corners and white borders",
+  "processing": "Processing...",
+  "processImage": "Process Image",
+  "selectImageFirst": "Select Image First",
+  "selectIconImage": "Select Icon Image",
+  "errorSelectingImage": "Error selecting image: {error}",
+  "@errorSelectingImage": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "imageProcessedSuccess": "Image processed and saved successfully!",
+  "errorProcessingImage": "Error processing image: {error}",
+  "@errorProcessingImage": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "saveToAlbum": "Save to album",
+  "saveToFile": "Save to file",
+  "share": "Share",
+  "sectionRemoveAds": "REMOVE ADS",
+  "removeAdsTitle": "Remove ads",
+  "removeAdsDescription": "One-time purchase. Save and share without ads, forever.",
+  "removeAdsPurchased": "Ads removed. Thank you!",
+  "purchase": "Buy",
+  "restorePurchases": "Restore purchases",
+  "purchaseUnavailable": "The store is unavailable right now.",
+  "purchaseFailed": "Purchase failed: {error}",
+  "@purchaseFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "restoreNotFound": "No purchase to restore.",
+  "removeAdsWithPrice": "Remove ads ({price})",
+  "@removeAdsWithPrice": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  }
+}

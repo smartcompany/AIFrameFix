@@ -2,6 +2,8 @@ import 'dart:io';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:movie_manager/l10n/app_localizations.dart';
 import 'package:video_player/video_player.dart';
 import 'package:image_gallery_saver/image_gallery_saver.dart';
 import 'package:video_thumbnail/video_thumbnail.dart';
@@ -13,9 +15,12 @@ import 'package:cross_file/cross_file.dart';
 import 'package:file_saver/file_saver.dart';
 import 'package:flutter_image_compress/flutter_image_compress.dart';
 import 'package:image/image.dart' as img;
+import 'package:open_filex/open_filex.dart';
 import 'dart:ui' as ui;
 import 'settings_screen.dart';
 import '../services/ad_service.dart';
+import '../services/purchase_service.dart';
+import '../widgets/remove_ads_purchase_mixin.dart';
 
 class VideoPlayerScreen extends StatefulWidget {
   final String videoPath;
@@ -29,7 +34,15 @@ class VideoPlayerScreen extends StatefulWidget {
   State<VideoPlayerScreen> createState() => _VideoPlayerScreenState();
 }
 
-class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
+class _VideoPlayerScreenState extends State<VideoPlayerScreen>
+    with RemoveAdsPurchaseMixin {
+  static const _background = Color(0xFF080B10);
+  static const _surface = Color(0xFF121922);
+  static const _surfaceRaised = Color(0xFF1A2531);
+  static const _ink = Color(0xFFF4F1EA);
+  static const _muted = Color(0xFF8E99A6);
+  static const _accent = Color(0xFFFF6B35);
+
   static const MethodChannel _channel = MethodChannel('video_frame_extractor');
   static const MethodChannel _fileSaveChannel = MethodChannel('file_saver');
 
@@ -61,7 +74,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
       if (widget.videoPath.isEmpty) {
         setState(() {
           _hasError = true;
-          _errorMessage = '비디오 파일이 선택되지 않았습니다.';
+          _errorMessage = AppLocalizations.of(context).videoNotSelectedError;
           _isInitialized = false;
         });
         return;
@@ -184,38 +197,199 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
       Uint8List imageData, String imageFormat, int quality) {
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('저장 방법 선택'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: const Icon(Icons.photo_library, color: Colors.purple),
-              title: const Text('광고보고 앨범에 저장'),
-              onTap: () {
-                Navigator.pop(context);
-                _showAdAndSaveToGallery(imageData, quality);
-              },
+      barrierColor: Colors.black.withValues(alpha: 0.72),
+      builder: (dialogContext) {
+        final l10n = AppLocalizations.of(dialogContext);
+        final isAdFree = PurchaseService.shared.isAdFree.value;
+        final showRemoveAds = PurchaseService.shared.isSupported && !isAdFree;
+        var optionCount = 0;
+        String nextNumber() {
+          optionCount += 1;
+          return optionCount.toString().padLeft(2, '0');
+        }
+
+        Widget option({
+          required String number,
+          required IconData icon,
+          required String label,
+          required VoidCallback onTap,
+        }) {
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Material(
+              color: _surfaceRaised,
+              borderRadius: BorderRadius.circular(3),
+              child: InkWell(
+                onTap: onTap,
+                borderRadius: BorderRadius.circular(3),
+                child: Container(
+                  constraints: const BoxConstraints(minHeight: 62),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 10,
+                  ),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(3),
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.08),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          color: _accent.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(2),
+                          border: Border.all(
+                            color: _accent.withValues(alpha: 0.45),
+                          ),
+                        ),
+                        child: Icon(icon, color: _accent, size: 20),
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Text(
+                          label,
+                          style: GoogleFonts.spaceGrotesk(
+                            color: _ink,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            height: 1.25,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        number,
+                        style: GoogleFonts.spaceMono(
+                          color: _muted,
+                          fontSize: 10,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      const Icon(
+                        Icons.arrow_outward_rounded,
+                        color: _muted,
+                        size: 17,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             ),
-            ListTile(
-              leading: const Icon(Icons.folder, color: Colors.purple),
-              title: const Text('광고보고 파일에 저장'),
-              onTap: () {
-                Navigator.pop(context);
-                _showAdAndSaveToFile(imageData, imageFormat);
-              },
+          );
+        }
+
+        return Dialog(
+          backgroundColor: Colors.transparent,
+          insetPadding: const EdgeInsets.symmetric(horizontal: 24),
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(20, 18, 20, 14),
+            decoration: BoxDecoration(
+              color: _surface,
+              borderRadius: BorderRadius.circular(4),
+              border: Border.all(
+                color: Colors.white.withValues(alpha: 0.11),
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.48),
+                  blurRadius: 34,
+                  offset: const Offset(0, 18),
+                ),
+              ],
             ),
-            ListTile(
-              leading: const Icon(Icons.share, color: Colors.purple),
-              title: const Text('광고보고 공유하기'),
-              onTap: () {
-                Navigator.pop(context);
-                _showAdAndShareImage(imageData, imageFormat);
-              },
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Text(
+                      'EXPORT / 02',
+                      style: GoogleFonts.spaceMono(
+                        color: _accent,
+                        fontSize: 10,
+                        letterSpacing: 1.2,
+                      ),
+                    ),
+                    const Spacer(),
+                    InkWell(
+                      onTap: () => Navigator.pop(dialogContext),
+                      borderRadius: BorderRadius.circular(20),
+                      child: Container(
+                        width: 34,
+                        height: 34,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.12),
+                          ),
+                        ),
+                        child: const Icon(
+                          Icons.close_rounded,
+                          size: 17,
+                          color: _muted,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  l10n.chooseSaveMethod,
+                  style: GoogleFonts.spaceGrotesk(
+                    color: _ink,
+                    fontSize: 24,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.6,
+                  ),
+                ),
+                const SizedBox(height: 18),
+                if (showRemoveAds)
+                  option(
+                    number: nextNumber(),
+                    icon: Icons.block_rounded,
+                    label: removeAdsLabel(l10n),
+                    onTap: () {
+                      Navigator.pop(dialogContext);
+                      buyRemoveAds();
+                    },
+                  ),
+                option(
+                  number: nextNumber(),
+                  icon: Icons.photo_library_outlined,
+                  label: isAdFree ? l10n.saveToAlbum : l10n.saveToAlbumWithAd,
+                  onTap: () {
+                    Navigator.pop(dialogContext);
+                    _showAdAndSaveToGallery(imageData, quality);
+                  },
+                ),
+                option(
+                  number: nextNumber(),
+                  icon: Icons.folder_outlined,
+                  label: isAdFree ? l10n.saveToFile : l10n.saveToFileWithAd,
+                  onTap: () {
+                    Navigator.pop(dialogContext);
+                    _showAdAndSaveToFile(imageData, imageFormat);
+                  },
+                ),
+                option(
+                  number: nextNumber(),
+                  icon: Icons.ios_share_rounded,
+                  label: isAdFree ? l10n.share : l10n.shareWithAd,
+                  onTap: () {
+                    Navigator.pop(dialogContext);
+                    _showAdAndShareImage(imageData, imageFormat);
+                  },
+                ),
+              ],
             ),
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
   }
 
@@ -308,28 +482,118 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
     );
   }
 
+  void _showImagePreview(Uint8List imageData) {
+    if (!mounted) return;
+    final title = AppLocalizations.of(context).savedFramePreview;
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => Scaffold(
+          backgroundColor: Colors.black,
+          appBar: AppBar(
+            backgroundColor: Colors.black,
+            foregroundColor: _ink,
+            title: Text(
+              title,
+              style: GoogleFonts.spaceGrotesk(
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 1.2,
+              ),
+            ),
+          ),
+          body: Center(
+            child: InteractiveViewer(
+              minScale: 0.5,
+              maxScale: 5,
+              child: Image.memory(
+                imageData,
+                fit: BoxFit.contain,
+                gaplessPlayback: true,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _showGallerySavedSnackBar(Uint8List imageData) {
+    final l10n = AppLocalizations.of(context);
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(l10n.savedToAlbum),
+          duration: const Duration(seconds: 6),
+          action: SnackBarAction(
+            label: l10n.view,
+            onPressed: () => _showImagePreview(imageData),
+          ),
+        ),
+      );
+  }
+
+  Future<void> _openSavedFile(
+    String filePath,
+    Uint8List imageData,
+  ) async {
+    var openPath = filePath;
+    if (openPath.startsWith('file://')) {
+      openPath = Uri.parse(openPath).toFilePath();
+    }
+
+    final result = await OpenFilex.open(openPath);
+    if (result.type == ResultType.done || !mounted) return;
+
+    final l10n = AppLocalizations.of(context);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(l10n.fileOpenFailed),
+      ),
+    );
+    _showImagePreview(imageData);
+  }
+
+  void _showFileSavedSnackBar(
+    String filePath,
+    Uint8List imageData,
+  ) {
+    final l10n = AppLocalizations.of(context);
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(l10n.fileSaved(path.basename(filePath))),
+          duration: const Duration(seconds: 6),
+          action: SnackBarAction(
+            label: l10n.openFile,
+            onPressed: () => _openSavedFile(filePath, imageData),
+          ),
+        ),
+      );
+  }
+
   Future<void> _saveToGallery(Uint8List imageData, int quality) async {
     try {
-      await ImageGallerySaver.saveImage(
+      final result = await ImageGallerySaver.saveImage(
         imageData,
         quality: quality,
         name: 'frame_${DateTime.now().millisecondsSinceEpoch}',
       );
 
+      if (result is Map && result['isSuccess'] != true) {
+        throw Exception(result['errorMessage'] ?? 'Gallery save failed');
+      }
+
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('앨범에 저장되었습니다!'),
-            backgroundColor: Colors.green,
-          ),
-        );
+        _showGallerySavedSnackBar(imageData);
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('앨범 저장 실패: $e'),
-            backgroundColor: Colors.red,
+            content: Text(
+                AppLocalizations.of(context).saveToAlbumFailed(e.toString())),
           ),
         );
       }
@@ -374,12 +638,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
         }
 
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('파일 저장 완료: ${path.basename(filePath)}'),
-              backgroundColor: Colors.green,
-            ),
-          );
+          _showFileSavedSnackBar(filePath, imageData);
         }
       } else if (Platform.isIOS) {
         // iOS에서는 네이티브 UIDocumentPickerViewController 사용
@@ -416,12 +675,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
         if (outputFile != null && outputFile.isNotEmpty) {
           print('DEBUG: 파일 저장 완료: $outputFile');
           if (mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text('파일 저장 완료: ${path.basename(outputFile)}'),
-                backgroundColor: Colors.green,
-              ),
-            );
+            _showFileSavedSnackBar(outputFile, imageData);
           }
         } else {
           print('DEBUG: 사용자가 저장 취소');
@@ -442,8 +696,9 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
         final dotIndex = fileName.lastIndexOf('.');
         final pureName =
             dotIndex > 0 ? fileName.substring(0, dotIndex) : fileName;
-        final extension =
-            dotIndex > 0 ? fileName.substring(dotIndex + 1).toLowerCase() : 'jpg';
+        final extension = dotIndex > 0
+            ? fileName.substring(dotIndex + 1).toLowerCase()
+            : 'jpg';
         final mimeType = (extension == 'png')
             ? MimeType.png
             : (extension == 'jpg' || extension == 'jpeg')
@@ -461,12 +716,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
 
         if (savedPath != null && savedPath.isNotEmpty) {
           if (mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text('파일 저장 완료: ${path.basename(savedPath)}'),
-                backgroundColor: Colors.green,
-              ),
-            );
+            _showFileSavedSnackBar(savedPath, imageData);
           }
         } else {
           print('DEBUG: 사용자가 저장 취소');
@@ -480,8 +730,8 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('파일 저장 실패: $e'),
-            backgroundColor: Colors.red,
+            content:
+                Text(AppLocalizations.of(context).fileSaveFailed(e.toString())),
           ),
         );
       }
@@ -497,10 +747,21 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
       final file = File('${tempDir.path}/$fileName');
       await file.writeAsBytes(imageData);
 
+      // iOS의 공유 시트는 유효한 팝오버 기준 좌표를 요구한다.
+      // 광고/다이얼로그가 닫힌 뒤에도 안전한 화면 중앙의 1×1 영역을 사용한다.
+      final screenSize = MediaQuery.sizeOf(context);
+      final shareOrigin = Rect.fromLTWH(
+        screenSize.width / 2,
+        screenSize.height / 2,
+        1,
+        1,
+      );
+
       // 공유
       await Share.shareXFiles(
         [XFile(file.path)],
-        text: '비디오 프레임',
+        text: AppLocalizations.of(context).videoFrameShareText,
+        sharePositionOrigin: shareOrigin,
       );
 
       // 임시 파일 삭제 (공유 후)
@@ -515,8 +776,8 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('공유 실패: $e'),
-            backgroundColor: Colors.red,
+            content:
+                Text(AppLocalizations.of(context).shareFailed(e.toString())),
           ),
         );
       }
@@ -636,8 +897,8 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Error saving frame: $e'),
-            backgroundColor: Colors.red,
+            content: Text(
+                AppLocalizations.of(context).errorSavingFrame(e.toString())),
             duration: const Duration(seconds: 5),
           ),
         );
@@ -669,52 +930,28 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
           convertedData = Uint8List.fromList(jpegData);
           break;
         case 'HEIF':
-          // HEIF는 flutter_image_compress 사용
-          final tempDir = Directory.systemTemp;
-          final tempFile = File(
-              '${tempDir.path}/temp_${DateTime.now().millisecondsSinceEpoch}.png');
-          await tempFile.writeAsBytes(imageData);
-
-          final result = await FlutterImageCompress.compressWithFile(
-            tempFile.absolute.path,
+          // iOS의 compressWithFile은 변환 실패 시 nil NSData를 Flutter에
+          // 전달해 프로세스를 종료할 수 있다. nil을 안전하게 처리하는
+          // compressWithList를 사용한다.
+          final result = await FlutterImageCompress.compressWithList(
+            imageData,
             quality: quality,
             format: CompressFormat.heic,
           );
 
-          await tempFile.delete();
-
-          if (result != null) {
+          if (result.isNotEmpty) {
             convertedData = result;
           } else {
-            print('WARNING: HEIF 변환 실패, PNG로 대체');
-            convertedData = imageData;
+            print('WARNING: HEIF 변환 실패, JPEG로 대체');
+            convertedData = Uint8List.fromList(
+                img.encodeJpg(decodedImage, quality: quality));
           }
           break;
         case 'PNG':
         default:
-          // PNG는 quality가 적용되지 않지만, flutter_image_compress로 압축 가능
-          if (quality < 100) {
-            final tempDir = Directory.systemTemp;
-            final tempFile = File(
-                '${tempDir.path}/temp_${DateTime.now().millisecondsSinceEpoch}.png');
-            await tempFile.writeAsBytes(imageData);
-
-            final result = await FlutterImageCompress.compressWithFile(
-              tempFile.absolute.path,
-              quality: quality,
-              format: CompressFormat.png,
-            );
-
-            await tempFile.delete();
-
-            if (result != null) {
-              convertedData = result;
-            } else {
-              convertedData = imageData;
-            }
-          } else {
-            convertedData = imageData;
-          }
+          // PNG는 손실 압축 품질 값이 적용되지 않는다. 네이티브 압축
+          // 플러그인을 거치지 않고 Dart에서 안전하게 인코딩한다.
+          convertedData = Uint8List.fromList(img.encodePng(decodedImage));
           break;
       }
 
@@ -793,17 +1030,90 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
   void _showPlaybackSpeedDialog() {
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Scrubbing and Playback Speed'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            _buildSpeedOption('Snail', 0.01, '01'),
-            _buildSpeedOption('0.1x', 0.1, '10'),
-            _buildSpeedOption('0.25x', 0.25, '25'),
-            _buildSpeedOption('0.5x', 0.5, '50'),
-            _buildSpeedOption('1.0x', 1.0, '100'),
-          ],
+      barrierColor: Colors.black.withValues(alpha: 0.78),
+      builder: (context) => Dialog(
+        backgroundColor: Colors.transparent,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 24),
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(22, 20, 22, 22),
+          decoration: BoxDecoration(
+            color: _surface,
+            borderRadius: BorderRadius.circular(4),
+            border: Border.all(
+              color: Colors.white.withValues(alpha: 0.12),
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.55),
+                blurRadius: 36,
+                offset: const Offset(0, 18),
+              ),
+            ],
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Text(
+                    AppLocalizations.of(context).playbackSection,
+                    style: GoogleFonts.spaceMono(
+                      color: _accent,
+                      fontSize: 10,
+                      letterSpacing: 1.2,
+                    ),
+                  ),
+                  const Spacer(),
+                  InkWell(
+                    onTap: () => Navigator.pop(context),
+                    borderRadius: BorderRadius.circular(20),
+                    child: Container(
+                      width: 34,
+                      height: 34,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.12),
+                        ),
+                      ),
+                      child: const Icon(
+                        Icons.close_rounded,
+                        size: 17,
+                        color: _muted,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              Text(
+                AppLocalizations.of(context).scrubSpeed,
+                style: GoogleFonts.spaceGrotesk(
+                  color: _ink,
+                  fontSize: 25,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -0.8,
+                ),
+              ),
+              const SizedBox(height: 5),
+              Text(
+                AppLocalizations.of(context).scrubSpeedHint,
+                style: GoogleFonts.dmSans(
+                  color: _muted,
+                  fontSize: 13,
+                  height: 1.4,
+                ),
+              ),
+              const SizedBox(height: 20),
+              _buildSpeedOption(
+                  AppLocalizations.of(context).speedSnail, 0.01, '01'),
+              _buildSpeedOption('0.1x', 0.1, '10'),
+              _buildSpeedOption('0.25x', 0.25, '25'),
+              _buildSpeedOption('0.5x', 0.5, '50'),
+              _buildSpeedOption('1.0x', 1.0, '100'),
+            ],
+          ),
         ),
       ),
     );
@@ -812,39 +1122,74 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
   Widget _buildSpeedOption(String label, double speed, String number) {
     final isSelected = (_playbackSpeed - speed).abs() < 0.001; // 부동소수점 비교
 
-    return ListTile(
-      leading: Container(
-        width: 40,
-        height: 40,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: isSelected ? Colors.purple : Colors.grey[300],
-        ),
-        child: Center(
-          child: Text(
-            number,
-            style: TextStyle(
-              color: isSelected ? Colors.white : Colors.black,
-              fontWeight: FontWeight.bold,
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Material(
+        color: isSelected ? _surfaceRaised : Colors.transparent,
+        borderRadius: BorderRadius.circular(3),
+        child: InkWell(
+          onTap: () {
+            setState(() {
+              _playbackSpeed = speed;
+            });
+            _controller?.setPlaybackSpeed(speed);
+            Navigator.pop(context);
+          },
+          borderRadius: BorderRadius.circular(3),
+          child: Container(
+            height: 54,
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(3),
+              border: Border.all(
+                color: isSelected
+                    ? _accent.withValues(alpha: 0.75)
+                    : Colors.white.withValues(alpha: 0.07),
+              ),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 36,
+                  height: 36,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(2),
+                    color: isSelected ? _accent : _background,
+                  ),
+                  child: Text(
+                    number,
+                    style: GoogleFonts.spaceMono(
+                      color: isSelected ? _background : _muted,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 14),
+                Text(
+                  label,
+                  style: GoogleFonts.spaceGrotesk(
+                    color: isSelected ? _ink : _muted,
+                    fontSize: 15,
+                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                  ),
+                ),
+                const Spacer(),
+                if (isSelected) ...[
+                  Container(width: 22, height: 2, color: _accent),
+                  const SizedBox(width: 9),
+                  const Icon(
+                    Icons.check_rounded,
+                    color: _accent,
+                    size: 18,
+                  ),
+                ],
+              ],
             ),
           ),
         ),
       ),
-      title: Text(
-        label,
-        style: TextStyle(
-          fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-        ),
-      ),
-      trailing:
-          isSelected ? const Icon(Icons.check, color: Colors.purple) : null,
-      onTap: () {
-        setState(() {
-          _playbackSpeed = speed;
-        });
-        _controller?.setPlaybackSpeed(speed);
-        Navigator.pop(context);
-      },
     );
   }
 
@@ -857,12 +1202,12 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
 
   Widget _buildTimelineWithThumbnails() {
     return SizedBox(
-      height: 80,
+      height: 72,
       child: LayoutBuilder(
         builder: (context, constraints) {
           final timelineWidth = constraints.maxWidth;
           final thumbnailWidth = 60.0;
-          final thumbnailHeight = 60.0;
+          final thumbnailHeight = 64.0;
 
           return GestureDetector(
             onHorizontalDragStart: (details) {
@@ -881,7 +1226,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
               clipBehavior: Clip.none, // 인디케이터가 Stack 밖으로 나가도 보이도록
               children: [
                 ClipRRect(
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(3),
                   child: Stack(
                     children: [
                       // 타임라인 전체 배경
@@ -889,7 +1234,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
                         height: thumbnailHeight,
                         width: timelineWidth,
                         decoration: BoxDecoration(
-                          color: Colors.grey[200],
+                          color: _surfaceRaised,
                         ),
                       ),
                       // 썸네일들
@@ -923,20 +1268,23 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
                               width: thumbnailWidth,
                               height: thumbnailHeight,
                               decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(8),
+                                borderRadius: BorderRadius.circular(2),
                               ),
                               child: image != null
                                   ? ClipRRect(
-                                      borderRadius: BorderRadius.circular(5),
+                                      borderRadius: BorderRadius.circular(2),
                                       child: RawImage(
                                         image: image,
                                         fit: BoxFit.cover,
+                                        color: Colors.black
+                                            .withValues(alpha: 0.12),
+                                        colorBlendMode: BlendMode.darken,
                                       ),
                                     )
                                   : Container(
-                                      color: Colors.grey[300],
+                                      color: _surfaceRaised,
                                       child: const Icon(Icons.image,
-                                          color: Colors.grey),
+                                          color: _muted),
                                     ),
                             ),
                           ),
@@ -945,36 +1293,48 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
                     ],
                   ),
                 ),
-                // 현재 위치 인디케이터 (썸네일 위아래로 동일한 길이만큼 확장)
-                if (_totalDuration != Duration.zero &&
-                    _currentPosition != Duration.zero)
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: Container(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(3),
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.13),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                if (_totalDuration != Duration.zero)
                   Positioned(
                     left: (_currentPosition.inMilliseconds /
                             _totalDuration.inMilliseconds *
                             timelineWidth)
                         .clamp(0.0, timelineWidth - 2),
-                    top: -5, // 썸네일 위로 10px 확장
-                    child: Container(
-                      width: 3, // 두께를 약간 증가
-                      height: thumbnailHeight + 10, // 썸네일 높이 + 위아래 각 10px
-                      decoration: BoxDecoration(
-                        color: Colors.purple[700], // 더 진한 보라색
-                        border: Border.symmetric(
-                          horizontal: BorderSide(
-                            color: Colors.white,
-                            width: 1,
+                    top: -4,
+                    child: IgnorePointer(
+                      child: Column(
+                        children: [
+                          Container(
+                            width: 8,
+                            height: 8,
+                            decoration: const BoxDecoration(
+                              color: _accent,
+                              shape: BoxShape.circle,
+                            ),
                           ),
-                        ), // 상하단에 흰색 테두리 추가
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.purple[900]!.withOpacity(0.8),
-                            blurRadius: 6,
-                            spreadRadius: 2,
-                          ),
-                          BoxShadow(
-                            color: Colors.white.withOpacity(0.5),
-                            blurRadius: 2,
-                            spreadRadius: 0.5,
+                          Container(
+                            width: 2,
+                            height: thumbnailHeight + 4,
+                            decoration: BoxDecoration(
+                              color: _accent,
+                              boxShadow: [
+                                BoxShadow(
+                                  color: _accent.withValues(alpha: 0.45),
+                                  blurRadius: 8,
+                                ),
+                              ],
+                            ),
                           ),
                         ],
                       ),
@@ -1039,21 +1399,27 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.black,
+      backgroundColor: _background,
       appBar: AppBar(
-        backgroundColor: Colors.transparent,
+        backgroundColor: _background,
+        surfaceTintColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.purple),
+          icon: const Icon(Icons.arrow_back_rounded, color: _accent),
           onPressed: () => Navigator.pop(context),
         ),
-        title: const Text(
-          'Choose Frame',
-          style: TextStyle(color: Colors.black, fontWeight: FontWeight.w600),
+        title: Text(
+          AppLocalizations.of(context).frameEditor,
+          style: GoogleFonts.spaceGrotesk(
+            color: _ink,
+            fontSize: 15,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 1.3,
+          ),
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.settings, color: Colors.purple),
+            icon: const Icon(Icons.tune_rounded, color: _accent),
             onPressed: () {
               Navigator.push(
                 context,
@@ -1079,7 +1445,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
 
   Widget _buildLoadingView() {
     return const Center(
-      child: CircularProgressIndicator(color: Colors.purple),
+      child: CircularProgressIndicator(color: _accent),
     );
   }
 
@@ -1116,9 +1482,10 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
                                     color: Colors.white54,
                                   ),
                                   const SizedBox(height: 12),
-                                  const Text(
-                                    '비디오를 로드할 수 없습니다',
-                                    style: TextStyle(
+                                  Text(
+                                    AppLocalizations.of(context)
+                                        .cannotLoadVideo,
+                                    style: const TextStyle(
                                       color: Colors.white70,
                                       fontSize: 14,
                                     ),
@@ -1134,10 +1501,11 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
                                       _initializeVideo();
                                     },
                                     icon: const Icon(Icons.refresh, size: 18),
-                                    label: const Text('다시 시도'),
+                                    label: Text(
+                                        AppLocalizations.of(context).retry),
                                     style: ElevatedButton.styleFrom(
-                                      backgroundColor: Colors.purple,
-                                      foregroundColor: Colors.white,
+                                      backgroundColor: _accent,
+                                      foregroundColor: _background,
                                       padding: const EdgeInsets.symmetric(
                                         horizontal: 16,
                                         vertical: 8,
@@ -1147,23 +1515,9 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
                                 ],
                               )
                             : const Center(
-                                child: CircularProgressIndicator(
-                                    color: Colors.purple),
+                                child:
+                                    CircularProgressIndicator(color: _accent),
                               ),
-                      ),
-                    // 재생 버튼 (에러가 없고 일시정지 상태일 때만)
-                    if (!_hasError && _controller != null && !_isPlaying)
-                      Container(
-                        decoration: BoxDecoration(
-                          color: Colors.black.withOpacity(0.3),
-                          shape: BoxShape.circle,
-                        ),
-                        padding: const EdgeInsets.all(12),
-                        child: const Icon(
-                          Icons.play_arrow,
-                          size: 48,
-                          color: Colors.white,
-                        ),
                       ),
                   ],
                 ),
@@ -1178,50 +1532,87 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
 
   Widget _buildControls() {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      padding: const EdgeInsets.fromLTRB(20, 18, 20, 22),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: _surface,
+        border: Border(
+          top: BorderSide(
+            color: Colors.white.withValues(alpha: 0.10),
+          ),
+        ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.1),
-            blurRadius: 10,
-            offset: const Offset(0, -2),
+            color: Colors.black.withValues(alpha: 0.35),
+            blurRadius: 24,
+            offset: const Offset(0, -10),
           ),
         ],
       ),
       child: Column(
         children: [
-          Text(
-            _formatTime(_currentPosition),
-            style: const TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w500,
-            ),
+          Row(
+            children: [
+              Text(
+                AppLocalizations.of(context).currentFrame,
+                style: GoogleFonts.spaceGrotesk(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 1.8,
+                  color: _accent,
+                ),
+              ),
+              const Spacer(),
+              Text(
+                _formatTime(_currentPosition),
+                style: GoogleFonts.spaceMono(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w500,
+                  color: _ink,
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: Text(
+                  '/',
+                  style: GoogleFonts.spaceMono(
+                    fontSize: 12,
+                    color: _muted,
+                  ),
+                ),
+              ),
+              Text(
+                _formatTime(_totalDuration),
+                style: GoogleFonts.spaceMono(
+                  fontSize: 11,
+                  color: _muted,
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 8),
-          // 타임라인 with 썸네일
+          const SizedBox(height: 16),
           if (_isLoadingThumbnails)
             const SizedBox(
-              height: 80,
-              child: Center(child: CircularProgressIndicator()),
+              height: 72,
+              child: Center(
+                child: CircularProgressIndicator(color: _accent),
+              ),
             )
           else if (_thumbnailImages.isNotEmpty &&
               _totalDuration != Duration.zero)
             _buildTimelineWithThumbnails(),
-          const SizedBox(height: 12),
+          const SizedBox(height: 18),
           Row(
-            mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              IconButton(
-                icon: Icon(
-                  _isPlaying ? Icons.pause : Icons.play_arrow,
-                  color: Colors.black,
-                ),
-                iconSize: 32,
-                onPressed: _togglePlayPause,
+              _controlButton(
+                icon:
+                    _isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                onTap: _togglePlayPause,
+                filled: true,
+                size: 54,
               ),
-              const SizedBox(width: 16),
-              GestureDetector(
+              _controlButton(
+                icon: Icons.keyboard_double_arrow_left_rounded,
                 onTap: () => _seekFrame(false),
                 onLongPressStart: (_) {
                   _isContinuousSeeking = true;
@@ -1230,14 +1621,9 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
                 onLongPressEnd: (_) {
                   _stopContinuousSeek();
                 },
-                child: IconButton(
-                  icon: const Icon(Icons.arrow_back, color: Colors.black),
-                  iconSize: 28,
-                  onPressed: () => _seekFrame(false),
-                ),
               ),
-              const SizedBox(width: 16),
-              GestureDetector(
+              _controlButton(
+                icon: Icons.keyboard_double_arrow_right_rounded,
                 onTap: () => _seekFrame(true),
                 onLongPressStart: (_) {
                   _isContinuousSeeking = true;
@@ -1246,33 +1632,69 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
                 onLongPressEnd: (_) {
                   _stopContinuousSeek();
                 },
-                child: IconButton(
-                  icon: const Icon(Icons.arrow_forward, color: Colors.black),
-                  iconSize: 28,
-                  onPressed: () => _seekFrame(true),
-                ),
               ),
-              const SizedBox(width: 16),
-              IconButton(
-                icon: const Icon(Icons.speed, color: Colors.black),
-                iconSize: 28,
-                onPressed: _showPlaybackSpeedDialog,
+              _controlButton(
+                icon: Icons.speed_rounded,
+                onTap: _showPlaybackSpeedDialog,
               ),
-              const SizedBox(width: 16),
-              IconButton(
-                icon: _isSaving
-                    ? const SizedBox(
-                        width: 24,
-                        height: 24,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Icon(Icons.file_download, color: Colors.purple),
-                iconSize: 32,
-                onPressed: _isSaving ? null : _saveFrame,
+              _controlButton(
+                icon: Icons.download_rounded,
+                onTap: _isSaving ? null : _saveFrame,
+                accent: true,
+                loading: _isSaving,
+                size: 54,
               ),
             ],
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _controlButton({
+    required IconData icon,
+    required VoidCallback? onTap,
+    double size = 48,
+    bool filled = false,
+    bool accent = false,
+    bool loading = false,
+    GestureLongPressStartCallback? onLongPressStart,
+    GestureLongPressEndCallback? onLongPressEnd,
+  }) {
+    final background = filled ? _accent : _surfaceRaised;
+    final foreground = filled
+        ? _background
+        : accent
+            ? _accent
+            : _ink;
+
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      onLongPressStart: onLongPressStart,
+      onLongPressEnd: onLongPressEnd,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          color: background,
+          borderRadius: BorderRadius.circular(3),
+          border: Border.all(
+            color: accent
+                ? _accent.withValues(alpha: 0.75)
+                : Colors.white.withValues(alpha: filled ? 0 : 0.10),
+          ),
+        ),
+        child: loading
+            ? Padding(
+                padding: const EdgeInsets.all(15),
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: foreground,
+                ),
+              )
+            : Icon(icon, color: foreground, size: 25),
       ),
     );
   }

@@ -4,8 +4,8 @@
 	<dict>
 		<key>CFBundleDevelopmentRegion</key>
 		<string>$(DEVELOPMENT_LANGUAGE)</string>
-	<key>CFBundleDisplayName</key>
-	<string>AI Video Frame Extract</string>
+		<key>CFBundleDisplayName</key>
+		<string>AI Frame Fix</string>
 		<key>CFBundleExecutable</key>
 		<string>$(EXECUTABLE_NAME)</string>
 		<key>CFBundleIdentifier</key>
@@ -13,7 +13,7 @@
 		<key>CFBundleInfoDictionaryVersion</key>
 		<string>6.0</string>
 		<key>CFBundleName</key>
-		<string>movie_manager</string>
+		<string>AIFrameFix</string>
 		<key>CFBundlePackageType</key>
 		<string>APPL</string>
 		<key>CFBundleShortVersionString</key>
@@ -21,11 +21,32 @@
 		<key>CFBundleSignature</key>
 		<string>????</string>
 		<key>CFBundleVersion</key>
-		<string>30</string>
+		<string>35</string>
 		<key>LSRequiresIPhoneOS</key>
 		<true/>
 		<key>UIRequiresFullScreen</key>
 		<true/>
+		<key>UIApplicationSceneManifest</key>
+		<dict>
+			<key>UIApplicationSupportsMultipleScenes</key>
+			<false/>
+			<key>UISceneConfigurations</key>
+			<dict>
+				<key>UIWindowSceneSessionRoleApplication</key>
+				<array>
+					<dict>
+						<key>UISceneClassName</key>
+						<string>UIWindowScene</string>
+						<key>UISceneConfigurationName</key>
+						<string>flutter</string>
+						<key>UISceneDelegateClassName</key>
+						<string>FlutterSceneDelegate</string>
+						<key>UISceneStoryboardFile</key>
+						<string>Main</string>
+					</dict>
+				</array>
+			</dict>
+		</dict>
 		<key>UILaunchStoryboardName</key>
 		<string>LaunchScreen</string>
 		<key>UIMainStoryboardFile</key>
@@ -45,10 +66,12 @@
 		<key>NSPhotoLibraryAddUsageDescription</key>
 		<string>이 앱은 비디오에서 추출한 프레임을 사진으로 저장하기 위해 사진 라이브러리 저장 권한이 필요합니다.</string>
 		<key>UIStatusBarHidden</key>
-		<false/>
+		<true/>
 		<key>ITSAppUsesNonExemptEncryption</key>
 		<false/>
 		<key>GADApplicationIdentifier</key>
 		<string>ca-app-pub-5520596727761259~1234567890</string>
+		<key>UIViewControllerBasedStatusBarAppearance</key>
+		<false/>
 	</dict>
 </plist>
